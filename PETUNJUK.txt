@@ -3,9 +3,9 @@ DETEKTIF ALAM - VERSI WEB (SATU FILE UNTUK LAPTOP DAN HP)
 
 CARA MEMAINKAN
 - Cukup satu file: "Detektif Alam.html". Semua kode, gambar, suara, dan font sudah ada di dalamnya.
-- Laptop/PC : klik dua kali file itu (Chrome, Edge, atau Firefox). Game Ular memakai tombol panah/WASD.
+- Laptop/PC : klik dua kali file itu (Chrome, Edge, atau Firefox). Game Rantai memakai tombol panah/WASD.
 - HP/tablet : kirim file itu ke HP (WhatsApp, Google Drive, kabel), unduh, lalu buka dengan Chrome
-              (Android) atau Safari (iPhone). Main dalam posisi mendatar; Game Ular memakai tombol panah di layar.
+              (Android) atau Safari (iPhone). Main dalam posisi mendatar; Game Rantai memakai tombol panah di layar.
 - Tidak perlu internet untuk bermain. Internet hanya dipakai untuk mengirim data ke Google Sheets.
 - Progres pemain (bintang, medali, lencana) tersimpan di browser masing-masing perangkat.
 
@@ -35,5 +35,5 @@ SISTEM MEDALI (tiap habitat punya medali sendiri)
 Medali Sawah (padi), Medali Hutan (daun), Medali Laut (ikan), Medali Savana (akasia), Medali Kutub (salju).
 - Perunggu : ending baik, minimal 3 dari 5 jawaban kuis benar
 - Perak    : minimal 4 jawaban benar DAN skor papan bukti minimal 80
-- Emas     : 5 jawaban benar, skor papan bukti 100, DAN menang Game Ular setelah kuis
+- Emas     : 5 jawaban benar, skor papan bukti 100, DAN menang Game Rantai setelah kuis
 Lencana khusus: Mata Elang, Detektif Mandiri, Penjaga Rantai, Detektif Legenda.

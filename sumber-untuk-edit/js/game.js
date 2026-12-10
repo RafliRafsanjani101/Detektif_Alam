@@ -563,7 +563,7 @@ function keMenuPeta() {
 // frame di scene Ular: 1 pilih, 2 sampai 6 main (satu per habitat), 7 hasil
 // ============================================================
 var ularLevel = 0;
-var dariKuis = false;      // true jika Game Ular dibuka otomatis setelah kuis
+var dariKuis = false;      // true jika Game Rantai dibuka otomatis setelah kuis
 var ULAR_UK = 40;
 var ULAR_KOL = 18;
 var ULAR_BAR = 13;
@@ -585,7 +585,7 @@ var ularNyawa = 3;
 var ularLangkah = 0;
 var ularJalurHidup = null;
 var ularDimakan = null;
-// SARAN EVALUASI: tingkat kesulitan Game Ular (0 Mudah, 1 Sedang, 2 Sulit)
+// SARAN EVALUASI: tingkat kesulitan Game Rantai (0 Mudah, 1 Sedang, 2 Sulit)
 var ularKesulitan = 0;
 var ULAR_KECEPATAN = [380, 280, 210];     // milidetik per langkah (makin kecil makin cepat)
 var ULAR_NAMA = ["Mudah", "Sedang", "Sulit"];
@@ -620,7 +620,7 @@ function pasangHabitat(i) {
 		return;
 	}
 	var terbuka = (i == 0) || (lagu.data.bintang[i - 1] > 0);
-	var info = terbuka ? ("Bintang ular: " + lagu.data.ular[i] + " dari 3") : "Terkunci, selesaikan level sebelumnya";
+	var info = terbuka ? ("Bintang game: " + lagu.data.ular[i] + " dari 3") : "Terkunci, selesaikan level sebelumnya";
 	teks(layar, info, 20, 0xFFFFFF, m.x + 260, m.y + 16, 480, true);
 	if (terbuka) {
 		sambung("btnH" + i, function () { ke(2 + i); });
@@ -766,7 +766,7 @@ function buatPilihKesulitan() {
 		ularTombolKes.push(b);
 	}
 	if (dariKuis) {
-		// jalan keluar bagi siswa yang tidak ingin bermain Game Ular (waktu belajar terbatas)
+		// jalan keluar bagi siswa yang tidak ingin bermain Game Rantai (waktu belajar terbatas)
 		var lw = new Sprite();
 		lw.x = 640;
 		lw.y = 668;
@@ -1304,7 +1304,7 @@ function bangunUlarHasil() {
 	var t1 = teks(layar, ularMenang ? "Rantai makanan selesai!" : "Yah, nyawa habis", 46, ularMenang ? 0xE8A317 : 0xFFFFFF, 0, yy, 1280, true, "center");
 	yy += t1.height + 8;
 	if (ularMenang) {
-		var t2 = teks(layar, "Bintang ular: " + ularNyawa + " dari 3", 32, 0xFFFFFF, 0, yy, 1280, true, "center");
+		var t2 = teks(layar, "Bintang game: " + ularNyawa + " dari 3", 32, 0xFFFFFF, 0, yy, 1280, true, "center");
 		yy += t2.height + 10;
 		var t3 = teks(layar, "Kamu sudah menjadi setiap hewan dalam rantai makanan, dari pemakan produsen sampai konsumen puncak.", 22, 0xFFFFFF, 140, yy, 1000, false, "center");
 		yy += t3.height + 6;
@@ -1320,7 +1320,7 @@ function bangunUlarHasil() {
 	sambung("btnMain", function () { ke(2 + ularLevel); });
 	sambung("btnPilih", function () { ke(1); });
 	sambung("btnPeta", keMenuPeta);
-	// jika Game Ular dibuka setelah kuis: tampilkan tombol Lanjut ke ending level
+	// jika Game Rantai dibuka setelah kuis: tampilkan tombol Lanjut ke ending level
 	var tl = root.getChildByName("btnLanjut");
 	var tp = root.getChildByName("btnPilih");
 	var tk = root.getChildByName("btnPeta");
@@ -2015,7 +2015,7 @@ function jawab() {
 // bintang: 1 (ending baik) + 1 (4 soal benar atau lebih) + 1 (skor papan bukti 80 ke atas)
 function selesaiKuis() {
 	var skor = lagu.data.skor[levelAktif];
-	// MEDALI: simpan hasil putaran ini, medali dihitung di layar ending (setelah Game Ular)
+	// MEDALI: simpan hasil putaran ini, medali dihitung di layar ending (setelah Game Rantai)
 	medaliTertunda = true;
 	medaliBenar = benarCount;
 	medaliSkor = skor;
@@ -2047,7 +2047,7 @@ function selesaiKuis() {
 		hs.petunjuk = hitungDitemukan();
 		kirimData(hs);
 	}
-	// setelah kuis, pemain masuk ke Game Ular habitat ini; ending ditampilkan setelah game selesai
+	// setelah kuis, pemain masuk ke Game Rantai habitat ini; ending ditampilkan setelah game selesai
 	if (TAHAP >= 11) {
 		dariKuis = true;
 		root.gotoAndStop(2 + levelAktif, "Ular");
@@ -2865,7 +2865,7 @@ function maskotAtas() {
 
 function maskotBesar(besar) {
 	maskotMuat();
-	// saat Game Ular berjalan Hoo tetap kecil, supaya tidak menutupi tombol panah di layar (penting di HP)
+	// saat Game Rantai berjalan Hoo tetap kecil, supaya tidak menutupi tombol panah di layar (penting di HP)
 	if (besar && sesuai("Ular") && root.currentFrameLabel != null && root.currentFrameLabel.indexOf("main") == 0) {
 		besar = false;
 	}
@@ -2962,7 +2962,7 @@ function maskotTutupBubble() {
 	}
 }
 
-// reaksi singkat tanpa gelembung (dipakai saat game cepat, mis. Game Ular)
+// reaksi singkat tanpa gelembung (dipakai saat game cepat, mis. Game Rantai)
 function maskotReaksi(suasana) {
 	maskotMuat();
 	mSuasana = suasana;
@@ -3733,7 +3733,7 @@ function perbaruiSorot() {
 			}
 		}
 	}
-	// makhluk di Game Ular berdenyut, dan berkedip merah saat dijadikan petunjuk
+	// makhluk di Game Rantai berdenyut, dan berkedip merah saat dijadikan petunjuk
 	if (sesuai("Ular") && ularMakanan != null) {
 		if (ularSorotSisa > 0) {
 			ularSorotSisa--;
@@ -3778,23 +3778,23 @@ maskotMuat();
 // Medali level, diberikan di layar ending setiap level (yang tertinggi disimpan):
 //   Perunggu : ending baik (minimal 3 dari 5 jawaban kuis benar)
 //   Perak    : minimal 4 jawaban benar DAN skor papan bukti minimal 80
-//   Emas     : 5 jawaban benar, skor papan bukti 100, DAN menang Game Ular setelah kuis
+//   Emas     : 5 jawaban benar, skor papan bukti 100, DAN menang Game Rantai setelah kuis
 // Lencana khusus, terlihat di layar Akhir:
 //   Mata Elang       : semua petunjuk ditemukan di kelima level
 //   Detektif Mandiri : ending baik tanpa memakai bantuan Hoo (hapus 2 jawaban)
-//   Penjaga Rantai   : menang Game Ular di kelima habitat
+//   Penjaga Rantai   : menang Game Rantai di kelima habitat
 //   Detektif Legenda : medali Emas di kelima level
 // ============================================================
 var NAMA_MEDALI = ["Belum ada", "Perunggu", "Perak", "Emas"];
 var WARNA_NAMA_MEDALI = [0x9AA59C, 0xB0652A, 0x78909C, 0xC99700];
 var SYARAT_MEDALI = ["", "ending baik, minimal 3 jawaban benar",
 	"minimal 4 jawaban benar dan skor papan bukti minimal 80",
-	"5 jawaban benar, papan bukti 100, dan menang Game Ular"];
+	"5 jawaban benar, papan bukti 100, dan menang Game Rantai"];
 var NAMA_HABITAT = ["Sawah", "Hutan Hujan", "Laut", "Savana", "Kutub"];
 var LENCANA = [
 	{ k: "mataElang", nama: "Mata Elang", syarat: "Temukan semua petunjuk di kelima level.", warna: 0x1E88E5, ikon: "mata" },
 	{ k: "mandiri", nama: "Detektif Mandiri", syarat: "Raih ending baik tanpa memakai bantuan Hoo (hapus 2 jawaban).", warna: 0x8E24AA, ikon: "topi" },
-	{ k: "penjaga", nama: "Penjaga Rantai", syarat: "Menangkan Game Ular di kelima habitat.", warna: 0x2E7D32, ikon: "ular" },
+	{ k: "penjaga", nama: "Penjaga Rantai", syarat: "Menangkan Game Rantai di kelima habitat.", warna: 0x2E7D32, ikon: "ular" },
 	{ k: "legenda", nama: "Detektif Legenda", syarat: "Raih medali Emas di kelima habitat (Sawah, Hutan, Laut, Savana, Kutub).", warna: 0xD84315, ikon: "mahkota" }
 ];
 var medaliTertunda = false;
@@ -4263,7 +4263,7 @@ function bukaHadiah(lv, dapat, naik, lama, baru) {
 		kartu.addChild(mini);
 		yy += Math.max(30, tfS.height + 4);
 	}
-	var hasil = "Hasilmu: " + medaliBenar + " jawaban benar \u00B7 papan bukti " + medaliSkor + " \u00B7 Game Ular " + (ularMenang ? "menang" : "kalah");
+	var hasil = "Hasilmu: " + medaliBenar + " jawaban benar \u00B7 papan bukti " + medaliSkor + " \u00B7 Game Rantai " + (ularMenang ? "menang" : "kalah");
 	var tfH = teks(kartu, hasil, 18, 0x2E7D32, -340, yy + 6, 680, true, "center");
 	yy = tfH.y + tfH.height;
 	if (baru.length > 0) {
