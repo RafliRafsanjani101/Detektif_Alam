@@ -102,7 +102,7 @@ var layar = null;             // = instance "wadah" di frame yang sedang tampil
 
 // ---------- data singkat (isi teks lengkap ada di stage dan Library) ----------
 // n = nama makhluk urut rantai, benar = nomor jawaban benar untuk 5 soal kuis
-var DATA = [{"n": ["Padi", "Belalang", "Katak", "Ular", "Elang"], "peran": ["Produsen", "Konsumen 1", "Konsumen 2", "Konsumen 3", "Konsumen puncak"], "fakta": ["Padi membuat makanan sendiri dengan bantuan sinar matahari.", "Belalang memakan daun padi.", "Katak memakan belalang.", "Ular memangsa katak.", "Elang memangsa ular."], "jalur": [[0, 1, 2, 3, 4]], "benar": [0, 1, 2, 0, 1]}, {"n": ["Daun", "Rusa", "Harimau", "Jamur"], "peran": ["Produsen", "Konsumen 1", "Konsumen puncak", "Pengurai"], "fakta": ["Daun pohon membuat makanan dari sinar matahari.", "Rusa memakan daun dan tunas.", "Harimau memangsa rusa.", "Jamur menguraikan sisa makhluk mati menjadi zat hara untuk tanah."], "jalur": [[0, 1, 2, 3]], "benar": [1, 0, 2, 3, 1]}, {"n": ["Fitoplankton", "Zooplankton", "Ikan sarden", "Ikan tuna", "Hiu"], "peran": ["Produsen", "Konsumen 1", "Konsumen 2", "Konsumen 3", "Konsumen puncak"], "fakta": ["Fitoplankton adalah tumbuhan kecil yang membuat makanan dari cahaya.", "Zooplankton memakan fitoplankton.", "Ikan sarden memakan zooplankton.", "Ikan tuna memangsa ikan sarden.", "Hiu memangsa ikan tuna."], "jalur": [[0, 1, 2, 3, 4]], "benar": [0, 2, 1, 2, 0]}, {"n": ["Rumput", "Zebra", "Singa", "Belalang", "Kadal", "Burung sekretaris"], "peran": ["Produsen", "Konsumen 1", "Konsumen 2", "Konsumen 1", "Konsumen 2", "Konsumen 3"], "fakta": ["Rumput menjadi makanan zebra dan belalang. Dua rantai bertemu di sini.", "Zebra memakan rumput savana.", "Singa memangsa zebra.", "Belalang memakan daun rumput.", "Kadal memakan belalang.", "Burung sekretaris memangsa kadal."], "jalur": [[0, 1, 2], [0, 3, 4, 5]], "benar": [1, 2, 1, 2, 0]}, {"n": ["Alga es", "Krill", "Ikan kecil", "Pinguin", "Anjing laut"], "peran": ["Produsen", "Konsumen 1", "Konsumen 2", "Konsumen 3", "Konsumen puncak"], "fakta": ["Alga tumbuh di bawah es dan membuat makanan dari cahaya.", "Krill memakan alga es.", "Ikan kecil memakan krill.", "Pinguin memangsa ikan kecil.", "Anjing laut macan tutul memangsa pinguin."], "jalur": [[0, 1, 2, 3, 4]], "benar": [1, 0, 2, 3, 0]}];
+var DATA = [{"n": ["Padi", "Belalang", "Katak", "Ular", "Elang"], "peran": ["Produsen", "Konsumen 1", "Konsumen 2", "Konsumen 3", "Konsumen puncak"], "fakta": ["Padi membuat makanan sendiri dengan bantuan sinar matahari.", "Belalang memakan daun padi.", "Katak memakan belalang.", "Ular memangsa katak.", "Elang memangsa ular."], "jalur": [[0, 1, 2, 3, 4]], "benar": [0, 1, 2, 0, 1]}, {"n": ["Daun", "Rusa", "Harimau", "Jamur"], "peran": ["Produsen", "Konsumen 1", "Konsumen puncak", "Pengurai"], "fakta": ["Daun pohon membuat makanan dari sinar matahari.", "Rusa memakan daun dan tunas.", "Harimau memangsa rusa.", "Jamur menguraikan sisa makhluk mati menjadi zat hara untuk tanah."], "jalur": [[0, 1, 2, 3]], "benar": [1, 0, 2, 3, 1]}, {"n": ["Fitoplankton", "Zooplankton", "Ikan sarden", "Ikan tuna", "Hiu"], "peran": ["Produsen", "Konsumen 1", "Konsumen 2", "Konsumen 3", "Konsumen puncak"], "fakta": ["Fitoplankton adalah tumbuhan kecil yang membuat makanan dari cahaya.", "Zooplankton memakan fitoplankton.", "Ikan sarden memakan zooplankton.", "Ikan tuna memangsa ikan sarden.", "Hiu memangsa ikan tuna."], "jalur": [[0, 1, 2, 3, 4]], "benar": [0, 2, 1, 2, 0]}, {"n": ["Rumput", "Zebra", "Singa", "Belalang", "Kadal", "Burung sekretaris"], "peran": ["Produsen", "Konsumen 1", "Konsumen 2", "Konsumen 1", "Konsumen 2", "Konsumen 3"], "fakta": ["Rumput menjadi makanan zebra dan belalang. Dua rantai bertemu di sini.", "Zebra memakan rumput savana.", "Singa memangsa zebra.", "Belalang memakan daun rumput.", "Kadal memakan belalang.", "Burung sekretaris memangsa kadal."], "jalur": [[0, 1, 2], [0, 3, 4, 5]], "benar": [1, 2, 1, 2, 0]}, {"n": ["Alga es", "Krill", "Ikan kecil", "Pinguin", "Anjing laut"], "peran": ["Produsen", "Konsumen 1", "Konsumen 2", "Konsumen 3", "Konsumen puncak"], "fakta": ["Alga tumbuh di bawah es dan membuat makanan dari cahaya.", "Krill (hewan kecil mirip udang) memakan alga es.", "Ikan kecil memakan krill.", "Pinguin memangsa ikan kecil.", "Anjing laut macan tutul memangsa pinguin."], "jalur": [[0, 1, 2, 3, 4]], "benar": [1, 0, 2, 3, 0]}];
 
 
 // ============================================================
@@ -585,6 +585,11 @@ var ularNyawa = 3;
 var ularLangkah = 0;
 var ularJalurHidup = null;
 var ularDimakan = null;
+// SARAN EVALUASI: tingkat kesulitan Game Ular (0 Mudah, 1 Sedang, 2 Sulit)
+var ularKesulitan = 0;
+var ULAR_KECEPATAN = [380, 280, 210];     // milidetik per langkah (makin kecil makin cepat)
+var ULAR_NAMA = ["Mudah", "Sedang", "Sulit"];
+var ularTombolKes = null;
 var tfUDimakan = null;
 var tfUNyawa = null;
 var tfUFakta = null;
@@ -687,9 +692,78 @@ function bangunUlarMain() {
 		tombolPilih.visible = !dariKuis;
 	}
 	sambung("btnPilih", function () { ke(1); });
+	buatPilihKesulitan();
 	mulaiUlar();
 	stage.addEventListener(KeyboardEvent.KEY_DOWN, tekanUlar);
 	stage.focus = stage;
+}
+
+// pilihan tingkat kesulitan di bawah papan: Mudah (pelan, tembus dinding, ada petunjuk), Sedang, Sulit
+function buatPilihKesulitan() {
+	ularTombolKes = [];
+	teks(layar, "Tingkat:", 20, 0xFFFFFF, ULAR_X, 676, 100, true);
+	for (var k = 0; k < 3; k++) {
+		var b = new Sprite();
+		b.x = ULAR_X + 100 + k * 130;
+		b.y = 668;
+		b.buttonMode = true;
+		b.mouseChildren = false;
+		var t = teks(b, ULAR_NAMA[k], 20, 0x1E2B22, 0, 7, 118, true, "center");
+		t.mouseEnabled = false;
+		(function (kk) {
+			b.addEventListener(MouseEvent.CLICK, function (e) { pilihKesulitan(kk); });
+		})(k);
+		layar.addChild(b);
+		ularTombolKes.push(b);
+	}
+	if (dariKuis) {
+		// jalan keluar bagi siswa yang tidak ingin bermain Game Ular (waktu belajar terbatas)
+		var lw = new Sprite();
+		lw.x = 640;
+		lw.y = 668;
+		lw.buttonMode = true;
+		lw.mouseChildren = false;
+		lw.graphics.beginFill(0xFFFFFF, 0.9);
+		lw.graphics.drawRoundRect(0, 0, 150, 36, 10, 10);
+		lw.graphics.endFill();
+		var tl = teks(lw, "Lewati game", 20, 0x1E2B22, 0, 5, 150, true, "center");
+		tl.mouseEnabled = false;
+		lw.addEventListener(MouseEvent.CLICK, function (e) {
+			mainkan("klik");
+			hentiUlar();
+			ularMenang = false;
+			dariKuis = false;
+			root.gotoAndStop(hasilBenar ? 8 : 9, "Level" + (ularLevel + 1));
+		});
+		layar.addChild(lw);
+	}
+	warnaiKesulitan();
+}
+
+function warnaiKesulitan() {
+	for (var k = 0; k < ularTombolKes.length; k++) {
+		var g = ularTombolKes[k].graphics;
+		g.clear();
+		g.beginFill(k == ularKesulitan ? 0xE8A317 : 0xFFFFFF, k == ularKesulitan ? 1 : 0.6);
+		g.drawRoundRect(0, 0, 118, 36, 10, 10);
+		g.endFill();
+	}
+}
+
+function pilihKesulitan(k) {
+	if (k == ularKesulitan && !ularSelesai && !ularJalan) {
+		return;
+	}
+	mainkan("klik");
+	ularKesulitan = k;
+	warnaiKesulitan();
+	// mulai ulang dengan kecepatan baru
+	hentiUlar();
+	stage.addEventListener(KeyboardEvent.KEY_DOWN, tekanUlar);
+	while (ularMakanan != null && ularMakanan.length > 0) {
+		buangMakanan(ularMakanan[0]);
+	}
+	mulaiUlar();
 }
 
 function buatArah(simbol, x, dx, dy) {
@@ -715,7 +789,11 @@ function mulaiUlar() {
 	ularJalurHidup = d.jalur.concat();
 	ularSelesai = false;
 	ularMakanan = [];
-	ularTimer = new Timer(210);
+	if (ularTimer != null) {
+		ularTimer.stop();
+		ularTimer.removeEventListener(TimerEvent.TIMER, langkahUlar);
+	}
+	ularTimer = new Timer(ULAR_KECEPATAN[ularKesulitan]);
 	ularTimer.addEventListener(TimerEvent.TIMER, langkahUlar);
 	tataUlar();
 	for (var i = 0; i < d.n.length; i++) {
@@ -832,7 +910,11 @@ function langkahUlar(e) {
 	ularDy = ularDyBaru;
 	var nx = ularBadan[0].x + ularDx;
 	var ny = ularBadan[0].y + ularDy;
-	if (nx < 0 || ny < 0 || nx >= ULAR_KOL || ny >= ULAR_BAR) {
+	if (ularKesulitan == 0) {
+		// tingkat Mudah: ular muncul dari sisi seberang, tidak ada tabrakan dinding
+		nx = (nx + ULAR_KOL) % ULAR_KOL;
+		ny = (ny + ULAR_BAR) % ULAR_BAR;
+	} else if (nx < 0 || ny < 0 || nx >= ULAR_KOL || ny >= ULAR_BAR) {
 		tabrakUlar("Menabrak dinding!");
 		return;
 	}
@@ -963,7 +1045,22 @@ function segarkanUlar(info) {
 	tfUNyawa.y = tfUDimakan.y + tfUDimakan.height + 12;
 	tfUNyawa.text = "Nyawa: " + ularNyawa + " dari 3";
 	tfUFakta.y = tfUNyawa.y + 40;
-	tfUInfo.text = info;
+	var lanjut = "";
+	if (ularKesulitan == 0 && !ularSelesai) {
+		var calon = [];
+		for (var q = 0; q < ularJalurHidup.length; q++) {
+			if (ularJalurHidup[q].length > ularLangkah) {
+				var nm = d.n[ularJalurHidup[q][ularLangkah]];
+				if (calon.indexOf(nm) < 0) {
+					calon.push(nm);
+				}
+			}
+		}
+		if (calon.length > 0) {
+			lanjut = "\nBerikutnya: " + calon.join(" atau ");
+		}
+	}
+	tfUInfo.text = info + lanjut;
 }
 
 function gambarUlar() {
@@ -1722,7 +1819,7 @@ function jawab() {
 	}
 	// tampilkan dulu benar/salahnya beserta penjelasan Hoo, baru pindah soal
 	umpanBalikSoal(benar);
-	var jeda = new Timer(benar ? 1000 : 3000, 1);
+	var jeda = new Timer(benar ? 800 : 2200, 1);
 	jeda.addEventListener(TimerEvent.TIMER_COMPLETE, function (e) {
 		jawabTertunda = false;
 		if (!sesuai("Level")) {
@@ -2960,7 +3057,9 @@ function maskotSambut(adegan, lb) {
 		}
 	} else if (adegan.indexOf("Level") == 0) {
 		if (lb == "selidiki") {
-			if (hitungDitemukan() == 0) {
+			if (hitungDitemukan() == 0 && levelAktif == 4) {
+				maskotBicara("Di kutub, mulailah dari alga es di bawah es. Krill itu hewan kecil mirip udang. Klik tiap makhluk, minimal " + ambangPapan() + " petunjuk.");
+			} else if (hitungDitemukan() == 0) {
 				maskotBicara("Baca misinya, lalu klik makhluk yang bersinar untuk mencari petunjuk. Temukan minimal " + ambangPapan() + " petunjuk supaya Papan Bukti terbuka.");
 			} else {
 				maskotDiam();
@@ -3202,15 +3301,15 @@ function warnaPeran(p) {
 
 function penjelasanPeran(peran, nama) {
 	if (peran == "Produsen") {
-		return nama + " adalah produsen: ia membuat makanannya sendiri, jadi selalu menjadi awal rantai makanan.";
+		return nama + " adalah produsen: membuat makanan sendiri, awal rantai makanan.";
 	}
 	if (peran == "Pengurai") {
-		return nama + " adalah pengurai: ia mengubah sisa makhluk mati menjadi zat hara bagi tanah.";
+		return nama + " adalah pengurai: mengubah sisa makhluk mati menjadi zat hara.";
 	}
 	if (peran == "Konsumen puncak") {
-		return nama + " adalah konsumen puncak: di habitat ini ia berada di ujung rantai makanan.";
+		return nama + " adalah konsumen puncak: ujung rantai makanan.";
 	}
-	return nama + " adalah " + peran.toLowerCase() + ": energinya didapat dengan memakan makhluk lain.";
+	return nama + " adalah " + peran.toLowerCase() + ": makan makhluk lain untuk mendapat energi.";
 }
 
 function buatTracker() {
