@@ -1509,7 +1509,7 @@ function bangunUlarMain() {
 	layar.addChild(hud);
 	teks(layar, "Jadilah rantai makanan!", 26, 0xE8A317, 820, 132, 390, true);
 	teks(layar, (dariKuis ? "Bonus setelah kuis! " : "") + "Makan hanya mangsamu. Setelah itu kamu berubah menjadi pemangsanya. Hindari pemangsa!", 18, 0xFFFFFF, 820, 168, 390);
-	tfUDimakan = teks(layar, "", 20, 0xFFFFFF, 820, 232, 390, true);
+	tfUDimakan = teks(layar, "", 20, 0xFFFFFF, 820, 244, 390, true);
 	tfUNyawa = teks(layar, "", 24, 0xFFFFFF, 820, 385, 390, true);
 	tfUFakta = teks(layar, "", 20, 0xFFF3B0, 820, 425, 390);
 	tfUInfo = teks(layar, "", 20, 0xE8A317, 820, 530, 390, true);
@@ -1831,7 +1831,7 @@ function makanUlar(m) {
 				aturPapanUlar();
 				teksMelayang("Rantai berikutnya!", m.mc.x, m.mc.y - 30, 0xFFF3B0);
 				mainkan(namaSuara(d.n[idxPemain()]), 0.7);
-				segarkanUlar("Rantai pertama selesai! Sekarang rantai kedua yang bercabang dari " + d.n[0] + ". Tekan tombol panah.");
+				segarkanUlar("Rantai 1 selesai! Lanjut ke rantai 2. Tekan tombol panah.");
 				return;
 			}
 			teksMelayang(d.n[m.idx] + "!", m.mc.x, m.mc.y - 30, 0xFFF3B0);
@@ -1844,7 +1844,7 @@ function makanUlar(m) {
 		mainkan(namaSuara(nama), 0.7);
 		aturPapanUlar();
 		ledakan(ULAR_X + ularBadan[0].x * ULAR_UK + ULAR_UK / 2, ULAR_Y + ularBadan[0].y * ULAR_UK + ULAR_UK / 2, 18, [0xFFFFFF, 0xE8A317, 0x81D4FA]);
-		segarkanUlar("Berubah! Sekarang kamu " + nama + ". Cari mangsamu: " + d.n[idxMangsa()] + ".");
+		segarkanUlar("Berubah! Sekarang kamu " + nama + ".");
 	} else {
 		// salah urutan: ular tidak memanjang, nyawa berkurang, makhluk dipindah tempat
 		ularBadan.pop();
@@ -1926,22 +1926,7 @@ function segarkanUlar(info) {
 	tfUNyawa.y = tfUDimakan.y + tfUDimakan.height + 12;
 	tfUNyawa.text = "Nyawa: " + ularNyawa + " dari 3";
 	tfUFakta.y = tfUNyawa.y + 40;
-	var lanjut = "";
-	if (ularKesulitan == 0 && !ularSelesai) {
-		var calon = [];
-		for (var q = 0; q < ularJalurHidup.length; q++) {
-			if (ularJalurHidup[q].length > ularLangkah) {
-				var nm = d.n[ularJalurHidup[q][ularLangkah]];
-				if (calon.indexOf(nm) < 0) {
-					calon.push(nm);
-				}
-			}
-		}
-		if (calon.length > 0) {
-			lanjut = "\nCari: " + calon.join(" atau ");
-		}
-	}
-	tfUInfo.text = info + lanjut;
+	tfUInfo.text = info;
 }
 
 function gambarUlar() {
