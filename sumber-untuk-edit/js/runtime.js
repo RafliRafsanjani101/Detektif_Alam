@@ -12,7 +12,7 @@
 	// ---------- nama event (sama seperti AS3) ----------
 	const Event = { ENTER_FRAME: "enterFrame", ADDED_TO_STAGE: "addedToStage" };
 	const MouseEvent = { CLICK: "click", ROLL_OVER: "rollOver", ROLL_OUT: "rollOut", MOUSE_DOWN: "mouseDown", MOUSE_UP: "mouseUp", MOUSE_MOVE: "mouseMove" };
-	const KeyboardEvent = { KEY_DOWN: "keyDown" };
+	const KeyboardEvent = { KEY_DOWN: "keyDown", KEY_UP: "keyUp" };
 	const TimerEvent = { TIMER: "timer", TIMER_COMPLETE: "timerComplete" };
 	const IOErrorEvent = { IO_ERROR: "ioError" };
 	const BUBBLE = { click: 1, mouseDown: 1, mouseUp: 1, mouseMove: 1 };
@@ -739,6 +739,10 @@
 			kirimKey(e);
 		});
 	}
+	window.addEventListener("keyup", (e) => {
+		if (e.target && e.target.tagName === "INPUT") return;
+		if (Runtime.stage) Runtime.stage.dispatchEvent({ type: KeyboardEvent.KEY_UP, keyCode: e.keyCode, target: Runtime.stage });
+	});
 	function kirimKey(e) { Runtime.stage.dispatchEvent({ type: KeyboardEvent.KEY_DOWN, keyCode: e.keyCode, target: Runtime.stage }); }
 	function seret() {
 		const d = Runtime.drag, o = d.o;

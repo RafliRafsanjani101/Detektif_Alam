@@ -599,17 +599,6 @@ var tfUNyawa = null;
 var tfUFakta = null;
 var tfUInfo = null;
 
-function hentiUlar() {
-	if (ularTimer != null) {
-		ularTimer.stop();
-		ularTimer.removeEventListener(TimerEvent.TIMER, langkahUlar);
-	}
-	if (stage != null) {
-		stage.removeEventListener(KeyboardEvent.KEY_DOWN, tekanUlar);
-	}
-	ularJalan = false;
-}
-
 function bangunUlarPilih() {
 	if (!sesuai("Ular")) {
 		return;
@@ -618,7 +607,7 @@ function bangunUlarPilih() {
 	bersihkan();
 	dariKuis = false;
 	teks(layar, "Pilih habitat untuk dimainkan", 32, 0xFFFFFF, 0, 130, 1280, true, "center");
-	teks(layar, "Kamu menjadi hewan di rantai makanan. Gerakkan dengan tombol panah, makan mangsamu, lalu berubah menjadi pemangsa berikutnya.", 22, 0xFFFFFF, 190, 180, 900, false, "center");
+	teks(layar, "Kamu menjadi hewan di rantai makanan. Kejar mangsamu dengan tombol panah, lalu berubah menjadi pemangsa berikutnya.", 22, 0xFFFFFF, 190, 180, 900, false, "center");
 	for (var i = 0; i < 5; i++) {
 		pasangHabitat(i);
 	}
@@ -640,6 +629,56 @@ function pasangHabitat(i) {
 	}
 }
 
+// ------------------------------------------------------------
+// REVISI DOSEN (v2): pemain menjadi hewan dalam rantai makanan dan MENGEJAR mangsanya di arena.
+// Tahap 1: jadi pemakan produsen, arena hanya berisi produsen. Setelah semua mangsa habis, pemain
+// berubah menjadi pemangsa berikutnya dan arena berisi hewan yang tadi dimainkan (bergerak menghindar).
+// Gaya gerak mengikuti hewan aslinya: lompat, merayap/meliuk, terbang, berlari, berenang.
+// ------------------------------------------------------------
+var ULAR_AW = 720;          // lebar dan tinggi arena (piksel)
+var ULAR_AH = 520;
+var ULAR_PARAM = [
+	{ jumlah: 3, waktu: 60, jalan: 1.3, lari: 2.1, sadar: 150 },     // Mudah
+	{ jumlah: 4, waktu: 50, jalan: 2.0, lari: 3.2, sadar: 190 },     // Sedang
+	{ jumlah: 5, waktu: 40, jalan: 2.6, lari: 4.0, sadar: 220 }      // Sulit
+];
+var ULAR_KECEPATAN_PEMAIN = 6;
+var ularPemain = null;      // { x, y, gaya, fase, mc }
+var ularArahTahan = { kiri: false, kanan: false, atas: false, bawah: false };
+var ularPtrAktif = false;
+var ularSisaWaktu = 0;
+var ularInfoDetik = -1;
+var ularInfoTeks = "";
+var ularSorotAktif = false;
+
+// gaya gerak tiap hewan
+function gayaHewan(nama, peran) {
+	if (peran == "Produsen") { return (nama == "Fitoplankton") ? "hanyut" : "diam"; }
+	if (nama == "Belalang" || nama == "Katak") { return "lompat"; }
+	if (nama == "Ular" || nama == "Kadal") { return "ular"; }
+	if (nama == "Elang") { return "terbang"; }
+	if (nama == "Jamur") { return "merayap"; }
+	if (nama == "Zooplankton" || nama == "Krill" || nama == "Ikan sarden" || nama == "Ikan tuna" || nama == "Hiu" || nama == "Ikan kecil" || nama == "Anjing laut") { return "renang"; }
+	return "lari";      // rusa, harimau, zebra, singa, burung sekretaris, pinguin
+}
+var GAYA_FAKTOR = { lompat: 1.0, ular: 0.95, terbang: 1.15, merayap: 0.85, renang: 1.0, lari: 1.1, hanyut: 0.4, diam: 0 };
+var GAYA_LAJU = { lompat: 0.30, ular: 0.22, terbang: 0.20, merayap: 0.12, renang: 0.14, lari: 0.34, hanyut: 0.06, diam: 0.05 };
+
+function hentiUlar() {
+	if (ularTimer != null) {
+		ularTimer.stop();
+		ularTimer.removeEventListener(TimerEvent.TIMER, langkahUlar);
+	}
+	if (stage != null) {
+		stage.removeEventListener(KeyboardEvent.KEY_DOWN, tekanUlar);
+		stage.removeEventListener(KeyboardEvent.KEY_UP, lepasUlar);
+		stage.removeEventListener(MouseEvent.MOUSE_UP, lepasPtrUlar);
+	}
+	ularArahTahan = { kiri: false, kanan: false, atas: false, bawah: false };
+	ularPtrAktif = false;
+	ularJalan = false;
+}
+
 function bangunUlarMain() {
 	if (!sesuai("Ular")) {
 		return;
@@ -647,10 +686,10 @@ function bangunUlarMain() {
 	root.stop();
 	bersihkan();
 	ularLevel = int(root.currentFrameLabel.substr(4));
-	// papan permainan
+	// arena permainan
 	var papan = new Sprite();
 	papan.graphics.beginFill(0x000000, 0.5);
-	papan.graphics.drawRect(ULAR_X - 8, ULAR_Y - 8, ULAR_KOL * ULAR_UK + 16, ULAR_BAR * ULAR_UK + 16);
+	papan.graphics.drawRect(ULAR_X - 8, ULAR_Y - 8, ULAR_AW + 16, ULAR_AH + 16);
 	papan.graphics.endFill();
 	for (var gx = 0; gx < ULAR_KOL; gx++) {
 		for (var gy = 0; gy < ULAR_BAR; gy++) {
@@ -662,14 +701,18 @@ function bangunUlarMain() {
 		}
 	}
 	papan.graphics.lineStyle(3, 0xFFFFFF, 0.5);
-	papan.graphics.drawRoundRect(ULAR_X - 2, ULAR_Y - 2, ULAR_KOL * ULAR_UK + 4, ULAR_BAR * ULAR_UK + 4, 10, 10);
+	papan.graphics.drawRoundRect(ULAR_X - 2, ULAR_Y - 2, ULAR_AW + 4, ULAR_AH + 4, 10, 10);
+	// sentuhan/geser di arena menggerakkan hewan ke arah jari atau kursor
+	papan.addEventListener(MouseEvent.MOUSE_DOWN, function (e) { ularPtrAktif = true; mulaiJalanUlar(); });
 	layar.addChild(papan);
-	ularLapisMakanan = new Sprite();
-	ularLapisMakanan.mouseEnabled = false;
-	layar.addChild(ularLapisMakanan);
 	ularGfx = new Sprite();
 	ularGfx.mouseEnabled = false;
+	ularGfx.mouseChildren = false;
 	layar.addChild(ularGfx);
+	ularLapisMakanan = new Sprite();
+	ularLapisMakanan.mouseEnabled = false;
+	ularLapisMakanan.mouseChildren = false;
+	layar.addChild(ularLapisMakanan);
 	ularKepala = null;
 	// panel keterangan
 	var hud = new Sprite();
@@ -678,19 +721,19 @@ function bangunUlarMain() {
 	hud.graphics.endFill();
 	layar.addChild(hud);
 	teks(layar, "Jadilah rantai makanan!", 26, 0xE8A317, 820, 132, 390, true);
-	teks(layar, (dariKuis ? "Bonus setelah kuis! " : "") + "Makan hanya mangsamu. Setelah itu kamu berubah menjadi pemangsanya. Hindari pemangsa!", 18, 0xFFFFFF, 820, 168, 390);
-	tfUDimakan = teks(layar, "", 20, 0xFFFFFF, 820, 244, 390, true);
+	teks(layar, (dariKuis ? "Bonus setelah kuis! " : "") + "Kejar dan tangkap semua mangsamu. Setelah itu kamu berubah menjadi pemangsa berikutnya.", 18, 0xFFFFFF, 820, 168, 390);
+	tfUDimakan = teks(layar, "", 20, 0xFFFFFF, 820, 232, 390, true);
 	tfUNyawa = teks(layar, "", 24, 0xFFFFFF, 820, 385, 390, true);
 	tfUFakta = teks(layar, "", 20, 0xFFF3B0, 820, 425, 390);
 	tfUInfo = teks(layar, "", 20, 0xE8A317, 820, 530, 390, true);
 	tfUDimakan.autoSize = "left";
 	tfUFakta.autoSize = "left";
 	tfUInfo.autoSize = "left";
-	// tombol arah di layar (selain tombol panah di keyboard)
-	buatArah("◀", 880, -1, 0);
-	buatArah("▲", 950, 0, -1);
-	buatArah("▼", 1020, 0, 1);
-	buatArah("▶", 1090, 1, 0);
+	// tombol arah di layar (tahan untuk bergerak), selain tombol panah/WASD di keyboard
+	buatArah("◀", 880, "kiri");
+	buatArah("▲", 950, "atas");
+	buatArah("▼", 1020, "bawah");
+	buatArah("▶", 1090, "kanan");
 	var tombolPilih = root.getChildByName("btnPilih");
 	if (tombolPilih != null) {
 		tombolPilih.visible = !dariKuis;
@@ -699,10 +742,12 @@ function bangunUlarMain() {
 	buatPilihKesulitan();
 	mulaiUlar();
 	stage.addEventListener(KeyboardEvent.KEY_DOWN, tekanUlar);
+	stage.addEventListener(KeyboardEvent.KEY_UP, lepasUlar);
+	stage.addEventListener(MouseEvent.MOUSE_UP, lepasPtrUlar);
 	stage.focus = stage;
 }
 
-// pilihan tingkat kesulitan di bawah papan: Mudah (pelan, tembus dinding, ada petunjuk), Sedang, Sulit
+// pilihan tingkat kesulitan di bawah arena: Mudah (mangsa sedikit, lambat, waktu lama) sampai Sulit
 function buatPilihKesulitan() {
 	ularTombolKes = [];
 	teks(layar, "Tingkat:", 20, 0xFFFFFF, ULAR_X, 676, 100, true);
@@ -761,16 +806,15 @@ function pilihKesulitan(k) {
 	mainkan("klik");
 	ularKesulitan = k;
 	warnaiKesulitan();
-	// mulai ulang dengan kecepatan baru
+	// mulai ulang dengan pengaturan baru
 	hentiUlar();
 	stage.addEventListener(KeyboardEvent.KEY_DOWN, tekanUlar);
-	while (ularMakanan != null && ularMakanan.length > 0) {
-		buangMakanan(ularMakanan[0]);
-	}
+	stage.addEventListener(KeyboardEvent.KEY_UP, lepasUlar);
+	stage.addEventListener(MouseEvent.MOUSE_UP, lepasPtrUlar);
 	mulaiUlar();
 }
 
-function buatArah(simbol, x, dx, dy) {
+function buatArah(simbol, x, nama) {
 	var b = new Sprite();
 	b.graphics.beginFill(0xE8A317);
 	b.graphics.drawRoundRect(0, 0, 60, 52, 12, 12);
@@ -781,7 +825,9 @@ function buatArah(simbol, x, dx, dy) {
 	b.mouseChildren = false;
 	var t = teks(b, simbol, 28, 0x1E2B22, 0, 6, 60, true, "center");
 	t.mouseEnabled = false;
-	b.addEventListener(MouseEvent.CLICK, function (e) { ubahArah(dx, dy); });
+	b.addEventListener(MouseEvent.MOUSE_DOWN, function (e) { ularArahTahan[nama] = true; mulaiJalanUlar(); });
+	b.addEventListener(MouseEvent.MOUSE_UP, function (e) { ularArahTahan[nama] = false; });
+	b.addEventListener(MouseEvent.ROLL_OUT, function (e) { ularArahTahan[nama] = false; });
 	layar.addChild(b);
 }
 
@@ -793,101 +839,87 @@ function mulaiUlar() {
 	ularRonde = 0;
 	ularJalurHidup = [d.jalur[0]];
 	ularSelesai = false;
-	ularMakanan = [];
+	ularJalan = false;
+	ularSorotAktif = false;
+	ularSorotSisa = 0;
 	if (ularTimer != null) {
 		ularTimer.stop();
 		ularTimer.removeEventListener(TimerEvent.TIMER, langkahUlar);
 	}
-	ularTimer = new Timer(ULAR_KECEPATAN[ularKesulitan]);
+	ularTimer = new Timer(40);
 	ularTimer.addEventListener(TimerEvent.TIMER, langkahUlar);
+	ularTimer.start();
+	ularMakanan = [];
+	while (ularLapisMakanan.numChildren > 0) {
+		ularLapisMakanan.removeChildAt(0);
+	}
 	tataUlar();
 	aturPapanUlar();
 	tfUFakta.text = "";
-	segarkanUlar("Tekan tombol panah untuk mulai.");
-	gambarUlar();
+	ularInfoTeks = "Tekan tombol panah atau sentuh arena untuk mulai.";
+	segarkanUlar(ularInfoTeks);
+}
+
+// pemain berdiri di tengah kiri arena; waktu tahap diisi ulang
+function tataUlar() {
+	ularSisaWaktu = ULAR_PARAM[ularKesulitan].waktu;
 }
 
 // pelaku saat ini: urutan ke-(langkah+1) dalam rantai; mangsanya: urutan ke-langkah
 function idxPemain() { var j = ularJalurHidup[0]; return j[Math.min(ularLangkah + 1, j.length - 1)]; }
 function idxMangsa() { var j = ularJalurHidup[0]; return j[Math.min(ularLangkah, j.length - 2)]; }
 
-// papan berisi mangsa dan semua pemangsa di atas pemain (pemain sendiri dan yang sudah dimakan tidak ada)
+function buatSpriteHewan(idx, skala) {
+	var K = getDefinitionByName("Ular_L" + (ularLevel + 1) + "_" + idx);
+	var mc = new K();
+	mc.scaleX = skala;
+	mc.scaleY = skala;
+	mc.mouseEnabled = false;
+	mc.mouseChildren = false;
+	return mc;
+}
+
+// arena berisi mangsa saja (beberapa ekor), pemain berubah mengikuti tahap
 function aturPapanUlar() {
+	var d = DATA[ularLevel];
 	while (ularMakanan.length > 0) {
 		buangMakanan(ularMakanan[0]);
 	}
-	var jalur = ularJalurHidup[0];
-	taruhMakanan(jalur[ularLangkah]);
-	for (var i = ularLangkah + 2; i < jalur.length; i++) {
-		taruhMakanan(jalur[i]);
+	var im = idxMangsa();
+	var ip = idxPemain();
+	// pemain
+	var px = (ularPemain != null) ? ularPemain.x : 90;
+	var py = (ularPemain != null) ? ularPemain.y : ULAR_AH / 2;
+	if (ularPemain != null && ularPemain.mc.parent != null) {
+		ularPemain.mc.parent.removeChild(ularPemain.mc);
 	}
-	pasangKepala();
-}
-
-function pasangKepala() {
-	if (ularKepala != null && ularKepala.parent != null) {
-		ularKepala.parent.removeChild(ularKepala);
-	}
-	var K = getDefinitionByName("Ular_L" + (ularLevel + 1) + "_" + idxPemain());
-	ularKepala = new K();
-	ularKepala.scaleX = 0.4;
-	ularKepala.scaleY = 0.4;
-	ularKepala.mouseEnabled = false;
-	ularKepala.mouseChildren = false;
-	layar.addChild(ularKepala);
-}
-
-function tataUlar() {
-	ularBadan = [{ x: 5, y: 6 }, { x: 4, y: 6 }, { x: 3, y: 6 }];
-	ularDx = 1;
-	ularDy = 0;
-	ularDxBaru = 1;
-	ularDyBaru = 0;
-	ularJalan = false;
-	if (ularTimer != null) {
-		ularTimer.stop();
-	}
-}
-
-function selUlarKosong(gx, gy) {
-	var i = 0;
-	for (i = 0; i < ularBadan.length; i++) {
-		if (ularBadan[i].x == gx && ularBadan[i].y == gy) {
-			return false;
+	var mp = buatSpriteHewan(ip, 0.4);
+	mp.filters = [new GlowFilter(0xFFFFFF, 0.9, 8, 8, 2, 2)];
+	layar.addChild(mp);
+	ularPemain = { x: px, y: py, gaya: gayaHewan(d.n[ip], d.peran[ip]), fase: 0, mc: mp, bergerak: false, vx: 0, vy: 0 };
+	ularKepala = mp;
+	// mangsa
+	var P = ULAR_PARAM[ularKesulitan];
+	var gm = gayaHewan(d.n[im], d.peran[im]);
+	for (var i = 0; i < P.jumlah; i++) {
+		var x = 0;
+		var y = 0;
+		for (var coba = 0; coba < 60; coba++) {
+			x = 50 + Math.random() * (ULAR_AW - 100);
+			y = 50 + Math.random() * (ULAR_AH - 100);
+			var dx = x - ularPemain.x;
+			var dy = y - ularPemain.y;
+			if (dx * dx + dy * dy > 230 * 230) {
+				break;
+			}
 		}
+		var mc = buatSpriteHewan(im, 0.01);
+		mc.filters = [new GlowFilter(0xFFF3B0, 0.9, 10, 10, 2, 2)];
+		ularLapisMakanan.addChild(mc);
+		var rec = { mc: mc, idx: im, x: x, y: y, gaya: gm, fase: Math.random() * 6, sudut: Math.random() * 6.28, ttl: 10 + Math.random() * 30, siap: false, skala: 0.29, muncul: 0 };
+		ularMakanan.push(rec);
 	}
-	for (i = 0; i < ularMakanan.length; i++) {
-		if (ularMakanan[i].gx == gx && ularMakanan[i].gy == gy) {
-			return false;
-		}
-	}
-	return true;
-}
-
-function taruhMakanan(idx) {
-	var gx = 0;
-	var gy = 0;
-	for (var coba = 0; coba < 200; coba++) {
-		gx = Math.floor(Math.random() * ULAR_KOL);
-		gy = Math.floor(Math.random() * ULAR_BAR);
-		// jangan terlalu dekat dengan kepala ular dan jangan menempel di tepi
-		if (selUlarKosong(gx, gy) && gx > 0 && gy > 0 && gx < ULAR_KOL - 1 && gy < ULAR_BAR - 1 && (Math.abs(gx - 5) + Math.abs(gy - 6)) > 4) {
-			break;
-		}
-	}
-	var K = getDefinitionByName("Ular_L" + (ularLevel + 1) + "_" + idx);
-	var mc = new K();
-	mc.scaleX = 0.29;
-	mc.scaleY = 0.29;
-	mc.filters = [new GlowFilter(0xFFF3B0, 0.9, 10, 10, 2, 2)];
-	mc.x = ULAR_X + gx * ULAR_UK + ULAR_UK / 2;
-	mc.y = ULAR_Y + gy * ULAR_UK + ULAR_UK / 2;
-	ularLapisMakanan.addChild(mc);
-	var rec = { mc: mc, idx: idx, gx: gx, gy: gy, siap: false };
-	ularMakanan.push(rec);
-	mc.scaleX = 0.01;
-	mc.scaleY = 0.01;
-	tween(mc, { scaleX: 0.29, scaleY: 0.29 }, 16, easeBalik, 0, function () { rec.siap = true; });
+	ularInfoDetik = -1;
 }
 
 function buangMakanan(m) {
@@ -902,140 +934,233 @@ function buangMakanan(m) {
 	}
 }
 
-function tekanUlar(e) {
-	var k = e.keyCode;
-	if (k == 37 || k == 65) {
-		ubahArah(-1, 0);
-	} else if (k == 39 || k == 68) {
-		ubahArah(1, 0);
-	} else if (k == 38 || k == 87) {
-		ubahArah(0, -1);
-	} else if (k == 40 || k == 83) {
-		ubahArah(0, 1);
-	}
-}
-
-function ubahArah(dx, dy) {
+function mulaiJalanUlar() {
 	if (ularSelesai || ularTimer == null) {
 		return;
 	}
-	if (dx == -ularDx && dy == -ularDy) {
-		return;
-	}
-	ularDxBaru = dx;
-	ularDyBaru = dy;
 	if (!ularJalan) {
 		ularJalan = true;
-		ularTimer.start();
-		segarkanUlar("");
+		ularInfoTeks = "";
+		segarkanUlar(ularInfoTeks);
 	}
 }
 
+function tekanUlar(e) {
+	var k = e.keyCode;
+	var arah = null;
+	if (k == 37 || k == 65) { arah = "kiri"; }
+	else if (k == 39 || k == 68) { arah = "kanan"; }
+	else if (k == 38 || k == 87) { arah = "atas"; }
+	else if (k == 40 || k == 83) { arah = "bawah"; }
+	if (arah != null) {
+		ularArahTahan[arah] = true;
+		mulaiJalanUlar();
+	}
+}
+
+function lepasUlar(e) {
+	var k = e.keyCode;
+	if (k == 37 || k == 65) { ularArahTahan.kiri = false; }
+	else if (k == 39 || k == 68) { ularArahTahan.kanan = false; }
+	else if (k == 38 || k == 87) { ularArahTahan.atas = false; }
+	else if (k == 40 || k == 83) { ularArahTahan.bawah = false; }
+}
+
+function lepasPtrUlar(e) {
+	ularPtrAktif = false;
+}
+
+// gerakkan satu makhluk: gaya lompat bergerak hanya saat "di udara", yang lain mengalir
+function geserHewan(e, vx, vy, laju) {
+	var fk = GAYA_FAKTOR[e.gaya];
+	if (e.gaya == "lompat") {
+		fk = 1.8 * Math.abs(Math.sin(e.fase));
+	} else if (e.gaya == "lari") {
+		fk = 1.1 * (0.75 + 0.25 * Math.abs(Math.sin(e.fase * 1.5)));
+	}
+	var R = 22;
+	e.x = Math.max(R, Math.min(ULAR_AW - R, e.x + vx * laju * fk));
+	e.y = Math.max(R, Math.min(ULAR_AH - R, e.y + vy * laju * fk));
+}
+
+function gerakMangsa(m) {
+	if (m.gaya == "diam") {
+		m.fase += GAYA_LAJU.diam;
+		return;
+	}
+	var P = ULAR_PARAM[ularKesulitan];
+	var dx = ularPemain.x - m.x;
+	var dy = ularPemain.y - m.y;
+	var jarak = Math.sqrt(dx * dx + dy * dy) + 0.001;
+	var ax = 0;
+	var ay = 0;
+	var laju = 0;
+	m.fase += GAYA_LAJU[m.gaya];
+	if (m.gaya == "hanyut") {
+		m.ttl--;
+		if (m.ttl <= 0) { m.sudut += (Math.random() - 0.5) * 2; m.ttl = 30 + Math.random() * 40; }
+		geserHewan(m, Math.cos(m.sudut), Math.sin(m.sudut) * 0.6, 1.2);
+		return;
+	}
+	if (jarak < P.sadar) {
+		// menghindar dari pemangsa, sambil sedikit berbelok supaya tidak lurus
+		m.ttl--;
+		if (m.ttl <= 0) { m.belok = (Math.random() - 0.5) * 1.2; m.ttl = 12 + Math.random() * 20; }
+		var b = (m.belok == undefined) ? 0 : m.belok;
+		var ux = -dx / jarak;
+		var uy = -dy / jarak;
+		ax = ux * Math.cos(b) - uy * Math.sin(b);
+		ay = ux * Math.sin(b) + uy * Math.cos(b);
+		// terdesak di dinding: meluncur menyusuri dinding menjauhi pemain
+		var tepi = 36;
+		if ((m.x < tepi && ax < 0) || (m.x > ULAR_AW - tepi && ax > 0)) {
+			ax = 0;
+			ay = (dy > 0) ? -1 : 1;
+		}
+		if ((m.y < tepi && ay < 0) || (m.y > ULAR_AH - tepi && ay > 0)) {
+			ay = 0;
+			ax = (dx > 0) ? -1 : 1;
+		}
+		laju = P.lari;
+	} else {
+		m.ttl--;
+		if (m.ttl <= 0) { m.sudut += (Math.random() - 0.5) * 2.4; m.ttl = 20 + Math.random() * 40; }
+		ax = Math.cos(m.sudut);
+		ay = Math.sin(m.sudut);
+		if ((m.x < 40 && ax < 0) || (m.x > ULAR_AW - 40 && ax > 0)) { m.sudut = Math.PI - m.sudut; ax = Math.cos(m.sudut); }
+		if ((m.y < 40 && ay < 0) || (m.y > ULAR_AH - 40 && ay > 0)) { m.sudut = -m.sudut; ay = Math.sin(m.sudut); }
+		laju = P.jalan;
+	}
+	geserHewan(m, ax, ay, laju);
+}
+
+// satu ketukan permainan (25 kali per detik)
 function langkahUlar(e) {
-	if (ularSelesai) {
+	if (ularSelesai || ularPemain == null) {
 		return;
 	}
 	// jeda saat panel suara terbuka
 	if (panelSuara != null && panelSuara.parent != null) {
 		return;
 	}
-	ularDx = ularDxBaru;
-	ularDy = ularDyBaru;
-	var nx = ularBadan[0].x + ularDx;
-	var ny = ularBadan[0].y + ularDy;
-	if (ularKesulitan == 0) {
-		// tingkat Mudah: ular muncul dari sisi seberang, tidak ada tabrakan dinding
-		nx = (nx + ULAR_KOL) % ULAR_KOL;
-		ny = (ny + ULAR_BAR) % ULAR_BAR;
-	} else if (nx < 0 || ny < 0 || nx >= ULAR_KOL || ny >= ULAR_BAR) {
-		tabrakUlar("Menabrak dinding!");
-		return;
-	}
-	for (var i = 0; i < ularBadan.length - 1; i++) {
-		if (ularBadan[i].x == nx && ularBadan[i].y == ny) {
-			tabrakUlar("Menabrak tubuh sendiri!");
-			return;
-		}
-	}
-	ularBadan.unshift({ x: nx, y: ny });
-	var kena = null;
-	for (var j = 0; j < ularMakanan.length; j++) {
-		if (ularMakanan[j].gx == nx && ularMakanan[j].gy == ny) {
-			kena = ularMakanan[j];
-		}
-	}
-	if (kena == null) {
-		ularBadan.pop();
-	} else {
-		makanUlar(kena);
-	}
-	gambarUlar();
-}
-
-function makanUlar(m) {
 	var d = DATA[ularLevel];
-	var baru = [];
-	for (var i = 0; i < ularJalurHidup.length; i++) {
-		if (ularJalurHidup[i][ularLangkah] == m.idx) {
-			baru.push(ularJalurHidup[i]);
+	var P = ULAR_PARAM[ularKesulitan];
+	// arah pemain: tombol (tahan) atau menuju jari/kursor
+	var vx = 0;
+	var vy = 0;
+	if (ularArahTahan.kiri) { vx -= 1; }
+	if (ularArahTahan.kanan) { vx += 1; }
+	if (ularArahTahan.atas) { vy -= 1; }
+	if (ularArahTahan.bawah) { vy += 1; }
+	if (vx == 0 && vy == 0 && ularPtrAktif) {
+		var tx = stage.mouseX - ULAR_X - ularPemain.x;
+		var ty = stage.mouseY - ULAR_Y - ularPemain.y;
+		var tj = Math.sqrt(tx * tx + ty * ty);
+		if (tj > 14) {
+			vx = tx / tj;
+			vy = ty / tj;
 		}
 	}
-	if (baru.length > 0) {
-		// urutan benar: ular memanjang
-		ularJalurHidup = baru;
-		ularLangkah++;
-		ularDimakan.push(m.idx);
-		buangMakanan(m);
-		mainkan("benar");
-		ledakan(m.mc.x, m.mc.y, 14, [0xE8A317, 0xFFF3B0, 0xFFFFFF]);
-		maskotReaksi("senang");
-		tfUFakta.text = d.fakta[m.idx];
-		if (ularLangkah >= ularJalurHidup[0].length - 1) {
-			// satu rantai selesai: pemain sudah menjadi konsumen puncak
-			if (ularRonde + 1 < d.jalur.length) {
-				ularRonde++;
-				ularJalurHidup = [d.jalur[ularRonde]];
-				ularLangkah = 0;
-				ularDimakan = [];
-				tataUlar();
-				aturPapanUlar();
-				teksMelayang("Rantai berikutnya!", m.mc.x, m.mc.y - 30, 0xFFF3B0);
-				mainkan(namaSuara(d.n[idxPemain()]), 0.7);
-				segarkanUlar("Rantai 1 selesai! Lanjut ke rantai 2. Tekan tombol panah.");
+	var len = Math.sqrt(vx * vx + vy * vy);
+	if (len > 0) {
+		vx /= len;
+		vy /= len;
+	}
+	var gerak = (len > 0) && ularJalan;
+	ularPemain.bergerak = gerak;
+	if (gerak) {
+		ularPemain.fase += GAYA_LAJU[ularPemain.gaya];
+		ularPemain.vx = vx;
+		ularPemain.vy = vy;
+		geserHewan(ularPemain, vx, vy, ULAR_KECEPATAN_PEMAIN);
+	} else {
+		ularPemain.fase += 0.05;
+	}
+	if (ularJalan) {
+		for (var i = 0; i < ularMakanan.length; i++) {
+			if (ularMakanan[i].muncul >= 1) {
+				gerakMangsa(ularMakanan[i]);
+			}
+		}
+		ularSisaWaktu -= 0.04;
+		// tangkap mangsa yang tersentuh
+		for (var j = ularMakanan.length - 1; j >= 0; j--) {
+			var m = ularMakanan[j];
+			var dx = m.x - ularPemain.x;
+			var dy = m.y - ularPemain.y;
+			if (m.muncul >= 1 && dx * dx + dy * dy < 40 * 40) {
+				tangkapUlar(m);
+				if (ularSelesai) {
+					return;
+				}
+				break;
+			}
+		}
+		if (ularSisaWaktu <= 0 && !ularSelesai) {
+			waktuHabis();
+			if (ularSelesai) {
 				return;
 			}
-			teksMelayang(d.n[m.idx] + "!", m.mc.x, m.mc.y - 30, 0xFFF3B0);
-			akhiriUlar(true);
-			return;
 		}
-		// berubah menjadi pemangsa berikutnya
-		var nama = d.n[idxPemain()];
-		teksMelayang("Kamu jadi " + nama + "!", m.mc.x, m.mc.y - 30, 0xFFF3B0);
-		mainkan(namaSuara(nama), 0.7);
-		aturPapanUlar();
-		ledakan(ULAR_X + ularBadan[0].x * ULAR_UK + ULAR_UK / 2, ULAR_Y + ularBadan[0].y * ULAR_UK + ULAR_UK / 2, 18, [0xFFFFFF, 0xE8A317, 0x81D4FA]);
-		segarkanUlar("Berubah! Sekarang kamu " + nama + ".");
-	} else {
-		// salah urutan: ular tidak memanjang, nyawa berkurang, makhluk dipindah tempat
-		ularBadan.pop();
-		ularNyawa--;
-		mainkan("salah");
-		kilatLayar(0xEF5350, 0.25);
-		getar(layar, 8, 16);
-		maskotReaksi("sedih");
-		var idx = m.idx;
-		buangMakanan(m);
-		taruhMakanan(idx);
-		tfUFakta.text = d.n[idx] + " bukan mangsa " + d.n[idxPemain()] + ". " + d.n[idxPemain()] + " memakan " + d.n[idxMangsa()] + ".";
-		if (ularNyawa <= 0) {
-			akhiriUlar(false);
-			return;
-		}
-		segarkanUlar("Salah makan! Nyawa berkurang.");
+	}
+	gambarUlar();
+	var det = Math.ceil(ularSisaWaktu);
+	if (det != ularInfoDetik) {
+		ularInfoDetik = det;
+		segarkanUlar(ularInfoTeks);
 	}
 }
 
-function tabrakUlar(sebab) {
+function tangkapUlar(m) {
+	var d = DATA[ularLevel];
+	var mx = ULAR_X + m.x;
+	var my = ULAR_Y + m.y;
+	ularDimakan.push(m.idx);
+	buangMakanan(m);
+	mainkan("benar");
+	ledakan(mx, my, 14, [0xE8A317, 0xFFF3B0, 0xFFFFFF]);
+	teksMelayang(d.n[m.idx] + " ditangkap!", mx, my - 30, 0xFFF3B0);
+	maskotReaksi("senang");
+	if (ularMakanan.length > 0) {
+		tfUFakta.text = d.fakta[m.idx];
+		ularInfoTeks = "Bagus! Tinggal " + ularMakanan.length + " " + d.n[m.idx] + " lagi.";
+		segarkanUlar(ularInfoTeks);
+		return;
+	}
+	// semua mangsa tahap ini habis
+	ularLangkah++;
+	ularDimakan = [];
+	tfUFakta.text = d.fakta[m.idx];
+	if (ularLangkah >= ularJalurHidup[0].length - 1) {
+		// satu rantai selesai: pemain sudah menjadi konsumen puncak
+		if (ularRonde + 1 < d.jalur.length) {
+			ularRonde++;
+			ularJalurHidup = [d.jalur[ularRonde]];
+			ularLangkah = 0;
+			tataUlar();
+			aturPapanUlar();
+			teksMelayang("Rantai berikutnya!", mx, my - 30, 0xFFF3B0);
+			mainkan(namaSuara(d.n[idxPemain()]), 0.7);
+			ularInfoTeks = "Rantai 1 selesai! Sekarang rantai 2.";
+			segarkanUlar(ularInfoTeks);
+			return;
+		}
+		teksMelayang("Rantai selesai!", mx, my - 30, 0xFFF3B0);
+		akhiriUlar(true);
+		return;
+	}
+	// berubah menjadi pemangsa berikutnya
+	var nama = d.n[idxPemain()];
+	teksMelayang("Kamu jadi " + nama + "!", mx, my - 30, 0xFFF3B0);
+	mainkan(namaSuara(nama), 0.7);
+	tataUlar();
+	aturPapanUlar();
+	ledakan(ULAR_X + ularPemain.x, ULAR_Y + ularPemain.y, 18, [0xFFFFFF, 0xE8A317, 0x81D4FA]);
+	ularInfoTeks = "Berubah! Sekarang kamu " + nama + ". Kejar " + d.n[idxMangsa()] + "!";
+	segarkanUlar(ularInfoTeks);
+}
+
+function waktuHabis() {
 	ularNyawa--;
 	mainkan("salah");
 	kilatLayar(0xEF5350, 0.3);
@@ -1046,8 +1171,8 @@ function tabrakUlar(sebab) {
 		return;
 	}
 	tataUlar();
-	segarkanUlar(sebab + " Tekan tombol panah untuk lanjut.");
-	gambarUlar();
+	ularInfoTeks = "Waktu habis! Nyawa berkurang, coba lagi.";
+	segarkanUlar(ularInfoTeks);
 }
 
 function akhiriUlar(menang) {
@@ -1073,8 +1198,8 @@ function akhiriUlar(menang) {
 		du.dari_kuis = dariKuis ? "ya" : "tidak";
 		kirimData(du);
 	}
-	segarkanUlar(menang ? "Rantai makanan lengkap!" : "Nyawa habis.");
-	gambarUlar();
+	ularInfoTeks = menang ? "Rantai makanan lengkap!" : "Nyawa habis.";
+	segarkanUlar(ularInfoTeks);
 	var t = new Timer(1100, 1);
 	t.addEventListener(TimerEvent.TIMER_COMPLETE, function (e) {
 		if (sesuai("Ular") && root.currentFrameLabel != null && root.currentFrameLabel.indexOf("main") == 0) {
@@ -1086,57 +1211,83 @@ function akhiriUlar(menang) {
 
 function segarkanUlar(info) {
 	var d = DATA[ularLevel];
-	var nama = [];
-	for (var i = 0; i < ularDimakan.length; i++) {
-		nama.push(d.n[ularDimakan[i]]);
-	}
 	var pem = d.n[idxPemain()];
 	var judulRonde = (d.jalur.length > 1) ? ("Rantai " + (ularRonde + 1) + " dari " + d.jalur.length + "\n") : "";
-	tfUDimakan.text = judulRonde + "Kamu: " + pem + " (" + d.peran[idxPemain()] + ")\nMangsamu: " + d.n[idxMangsa()] + "\nSudah dimakan: " + (nama.length > 0 ? nama.join("  →  ") : "belum ada");
+	var tahap = "Tahap " + Math.min(ularLangkah + 1, ularJalurHidup[0].length - 1) + " dari " + (ularJalurHidup[0].length - 1);
+	tfUDimakan.text = judulRonde + tahap + "\nKamu: " + pem + " (" + d.peran[idxPemain()] + ")\nKejar: " + d.n[idxMangsa()] + ", sisa " + ularMakanan.length;
 	tfUNyawa.y = tfUDimakan.y + tfUDimakan.height + 12;
-	tfUNyawa.text = "Nyawa: " + ularNyawa + " dari 3";
+	tfUNyawa.text = "Nyawa: " + ularNyawa + "   Waktu: " + Math.max(0, Math.ceil(ularSisaWaktu)) + " dtk";
 	tfUFakta.y = tfUNyawa.y + 40;
 	tfUInfo.text = info;
+}
+
+// menggambar bayangan dan menganimasikan semua makhluk sesuai gaya geraknya
+function terapkanGaya(e, skala, bergerak) {
+	var f = e.fase;
+	var dy = 0;
+	var dx = 0;
+	var rot = 0;
+	var sx = skala;
+	var sy = skala;
+	var tinggi = 0;
+	if (e.gaya == "lompat") {
+		var h = Math.abs(Math.sin(f));
+		tinggi = h;
+		dy = -h * 18;
+		sy = skala * (1 - (1 - h) * 0.14);
+		sx = skala * (1 + (1 - h) * 0.1);
+	} else if (e.gaya == "ular") {
+		rot = Math.sin(f) * 16;
+		dx = Math.sin(f * 1.4) * 3;
+	} else if (e.gaya == "terbang") {
+		dy = -10 + Math.sin(f) * 6;
+		tinggi = 0.7;
+		sx = skala * (1 + Math.sin(f * 3) * 0.09);
+	} else if (e.gaya == "lari") {
+		dy = -Math.abs(Math.sin(f * 1.5)) * 7;
+		rot = Math.sin(f * 1.5) * 6;
+	} else if (e.gaya == "renang") {
+		dx = Math.sin(f * 0.8) * 2;
+		dy = Math.sin(f) * 4;
+		rot = Math.sin(f) * 8;
+	} else if (e.gaya == "merayap") {
+		sx = skala * (1 + Math.sin(f * 2) * 0.07);
+		sy = skala * (1 - Math.sin(f * 2) * 0.05);
+	} else {
+		rot = Math.sin(f * 0.6) * 5;
+		sx = skala * (1 + Math.sin(f) * 0.03);
+		sy = sx;
+	}
+	e.mc.x = ULAR_X + e.x + dx;
+	e.mc.y = ULAR_Y + e.y + dy;
+	e.mc.rotation = rot;
+	e.mc.scaleX = sx;
+	e.mc.scaleY = sy;
+	var g = ularGfx.graphics;
+	var rr = 15 * (skala / 0.29) * (1 - tinggi * 0.35);
+	g.beginFill(0x000000, 0.28 * (1 - tinggi * 0.4));
+	g.drawEllipse(ULAR_X + e.x - rr, ULAR_Y + e.y + 12 - rr * 0.35, rr * 2, rr * 0.7);
+	g.endFill();
 }
 
 function gambarUlar() {
 	var g = ularGfx.graphics;
 	g.clear();
-	var n = ularBadan.length;
-	var wA = ULAR_WARNA[ularLangkah % ULAR_WARNA.length];
-	var wB = ((wA >> 1) & 0x7F7F7F) + 0x7F7F7F;
-	for (var i = n - 1; i >= 0; i--) {
-		var s = ularBadan[i];
-		var cx = ULAR_X + s.x * ULAR_UK + ULAR_UK / 2;
-		var cy = ULAR_Y + s.y * ULAR_UK + ULAR_UK / 2;
-		// makin ke ekor makin kecil
-		var r = (i == 0) ? 19 : Math.max(11, 18 - (i * 5.0 / n));
-		g.beginFill(0x0B3D17, 0.35);
-		g.drawCircle(cx + 1.5, cy + 3, r);
-		g.endFill();
-		g.beginFill(i == 0 ? 0xFFFFFF : ((i % 2 == 0) ? wA : wB));
-		g.drawCircle(cx, cy, r);
-		g.endFill();
-		g.beginFill(0xFFFFFF, 0.22);
-		g.drawCircle(cx - r * 0.28, cy - r * 0.32, r * 0.42);
-		g.endFill();
-		if (i > 0 && i % 2 == 0) {
-			g.beginFill(0xFFD54F, 0.9);
-			g.drawCircle(cx, cy, r * 0.25);
-			g.endFill();
+	var sorot = (ularSorotSisa > 0);
+	for (var i = 0; i < ularMakanan.length; i++) {
+		var m = ularMakanan[i];
+		if (m.muncul < 1) {
+			m.muncul = Math.min(1, m.muncul + 0.08);
+			m.skala = 0.29 * Math.max(0.05, m.muncul);
+		}
+		terapkanGaya(m, m.skala, true);
+		if (sorot != (m.sorot == true)) {
+			m.sorot = sorot;
+			m.mc.filters = [new GlowFilter(sorot ? 0xFF5252 : 0xFFF3B0, 0.95, sorot ? 22 : 10, sorot ? 22 : 10, sorot ? 3 : 2, 2)];
 		}
 	}
-	// kepala: gambar hewan yang sedang dimainkan
-	var h = ularBadan[0];
-	var hx = ULAR_X + h.x * ULAR_UK + ULAR_UK / 2;
-	var hy = ULAR_Y + h.y * ULAR_UK + ULAR_UK / 2;
-	g.lineStyle(3, wA);
-	g.drawCircle(hx, hy, 21);
-	g.lineStyle();
-	if (ularKepala != null) {
-		ularKepala.x = hx;
-		ularKepala.y = hy;
-		layar.setChildIndex(ularKepala, layar.numChildren - 1);
+	if (ularPemain != null) {
+		terapkanGaya(ularPemain, 0.4, ularPemain.bergerak);
 	}
 }
 
@@ -1158,7 +1309,7 @@ function bangunUlarHasil() {
 		var t3 = teks(layar, "Kamu sudah menjadi setiap hewan dalam rantai makanan, dari pemakan produsen sampai konsumen puncak.", 22, 0xFFFFFF, 140, yy, 1000, false, "center");
 		yy += t3.height + 6;
 	} else {
-		var t4 = teks(layar, "Ingat: makan hanya mangsamu, lalu berubah menjadi pemangsa berikutnya.", 22, 0xFFFFFF, 140, yy, 1000, false, "center");
+		var t4 = teks(layar, "Ingat: tangkap semua mangsamu sebelum waktu habis, lalu berubah menjadi pemangsa berikutnya.", 22, 0xFFFFFF, 140, yy, 1000, false, "center");
 		yy += t4.height + 6;
 	}
 	var t5 = teks(layar, "Rekor bintang di habitat ini: " + lagu.data.ular[ularLevel] + " dari 3", 22, 0xE8A317, 0, yy, 1280, true, "center");
@@ -3106,15 +3257,15 @@ function maskotSambut(adegan, lb) {
 		}
 	} else if (adegan == "Ular") {
 		if (lb == "pilih") {
-			maskotBicara("Pilih habitat. Kamu akan menjadi hewan di rantai makanan: makan mangsamu, lalu berubah jadi pemangsanya!");
+			maskotBicara("Pilih habitat. Kamu akan menjadi hewan di rantai makanan: kejar mangsamu, lalu berubah jadi pemangsanya!");
 		} else if (lb != null && lb.indexOf("main") == 0) {
-			maskotBicara("Gunakan tombol panah. Makan mangsamu, lalu kamu berubah jadi pemangsa berikutnya. Klik aku kalau lupa mangsamu.", "bicara", 110);
+			maskotBicara("Tahan tombol panah atau sentuh arena untuk berjalan. Tangkap semua mangsamu, lalu kamu berubah jadi pemangsa berikutnya!", "bicara", 110);
 		} else if (lb == "hasil") {
 			if (ularMenang) {
 				maskotBicara("Hebat! Kamu sudah menjadi setiap hewan di rantai makanan.", "senang");
 				konfeti(50);
 			} else {
-				maskotBicara("Tidak apa-apa. Ingat: makan hanya mangsamu, lalu berubah jadi pemangsanya.", "sedih");
+				maskotBicara("Tidak apa-apa. Coba tingkat Mudah, lalu tangkap semua mangsamu sebelum waktu habis.", "sedih");
 			}
 		}
 	} else if (adegan == "Akhir") {
@@ -3211,10 +3362,10 @@ function bantuanUlar(lb) {
 		if (target >= 0) {
 			ularSorotIdx = target;
 			ularSorotSisa = 90;
-			maskotBicara("Kamu " + d.n[idxPemain()] + ". Mangsamu " + d.n[target] + ", yang berkedip merah itu.", "bicara", 80);
+			maskotBicara("Kamu " + d.n[idxPemain()] + ". Kejar " + d.n[target] + ", yang berkedip merah itu!", "bicara", 80);
 		}
 	} else {
-		maskotBicara("Jadilah tiap hewan di rantai makanan: makan mangsamu, lalu berubah jadi pemangsanya.");
+		maskotBicara("Jadilah tiap hewan di rantai makanan: kejar mangsamu, lalu berubah jadi pemangsanya.");
 	}
 }
 
